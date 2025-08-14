@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Risale-i Nur Kelime Oyunu — Mobil Uyumlu</title>
+<style>
+:root{
+  --vh: 1vh;
+  --gap: 8px;
+  --cell: 60px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;
+  color:#073;
+  min-height:calc(var(--vh)*100);
+  /* — Hafif arka plan — */
+  background:
+    radial-gradient(900px 400px at 10% -10%, rgba(255,255,255,0.18), transparent 35%),
+    radial-gradient(800px 500px at 110% 10%, rgba(255,255,255,0.16), transparent 40%),
+    linear-gradient(120deg, #eafcff, #e6fff5, #eefaff);
+  background-size: 180% 180%;
+  display:flex;justify-content:center;padding:12px;
+}
+/* Sadece hareket izni varsa animasyon aç */
+@media (prefers-reduced-motion: no-preference){
+  body { animation: bgShift 18s ease-in-out infinite; }
+}
+@keyframes bgShift{
+  0%{ background-position: 0% 50%; }
+  50%{ background-position: 100% 50%; }
+  100%{ background-position: 0% 50%; }
+}
+body.no-anim { animation:none !important; }
+
+.app{
+  width:min(980px,100%);
+  background:rgba(255,255,255,.98);
+  border-radius:16px;
+  box-shadow:0 10px 30px rgba(16,24,40,.12);
+  display:flex;flex-direction:column;align-items:center;
+  padding:12px;
+}
+h1{
+  margin:4px 0 10px;
+  font-weight:900;
+  letter-spacing:.2px;
+  color:#064;
+  text-align:center;
+  font-size:clamp(18px,4.2vw,28px);
+}
+.topbar{
+  width:100%;
+  display:grid;
+  grid-template-columns: 1fr auto;
+  gap:10px;
+  align-items:center;
+}
+.badges{display:flex;gap:8px;flex-wrap:wrap}
+.badge{
+  background:linear-gradient(180deg,#fff,#f4fffb);
+  border:1px solid rgba(6,59,46,.08);
+  padding:8px 10px;border-radius:10px;font-weight:800;color:#044731;
+  box-shadow:0 6px 12px rgba(6,59,46,.04);display:flex;gap:6px;align-items:center;
+  font-size:clamp(12px,2.8vw,14px)
+}
+.controls-inline{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+#hint{
+  width:100%;margin:8px 0 12px;padding:10px 12px;
+  background:linear-gradient(180deg,#fff,#f8fffb);
+  border-radius:12px;border:1px solid rgba(4,71,58,.06);
+  box-shadow:0 8px 20px rgba(6,59,46,.04);
+  color:#064;text-align:center;font-weight:800;
+  font-size:clamp(14px,3.6vw,18px)
+}
+.board{
+  --cols:5;
+  width:100%;
+  display:grid;
+  grid-template-columns: repeat(var(--cols), var(--cell));
+  grid-auto-rows: var(--cell);
+  gap:var(--gap);
+  justify-content:center;
+  margin-bottom:12px;
+}
+.cell{
+  width:var(--cell);height:var(--cell);
+  border-radius:10px;border:2px solid rgba(6,59,46,.12);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;
+  font-size:clamp(18px,6vw,26px);
+  text-transform:uppercase;
+  background:linear-gradient(180deg,#fff,#f1fff6);
+  color:#044731;user-select:none;transition:transform .12s ease, background-color .16s ease, color .16s ease, border-color .16s ease;
+  touch-action:manipulation;
+}
+.cell.locked{background:#cfeff0;color:#033;border-color:#89e0d0}
+.cell.correct{background:#16a34a;color:#042b17;border-color:#15803d;box-shadow:inset 0 -6px 18px rgba(0,0,0,.06)}
+.cell.present{background:#f59e0b;color:#2b1500;border-color:#d97706}
+.cell.absent{background:#d1d5db;color:#374151;border-color:#9aa0a6}
+.cell.revealed{background:#60a5fa;color:#042a44;border-color:#1e40af}
+
+/* === Alt yapışkan alan === */
+.kb-wrap{
+  position:sticky; bottom:0; z-index:20;
+  width:100%;
+  background:linear-gradient(180deg, rgba(255,255,255,.0), rgba(255,255,255,.95) 30%, rgba(255,255,255,.98));
+  padding-top:6px;
+  backdrop-filter:saturate(120%) blur(6px);
+}
+.kb-tools{
+  display:flex; gap:8px; justify-content:center;
+  padding:4px 6px 8px;
+}
+.kb-tools .btn{ flex:1 1 auto; }
+
+.kb{
+  display:flex;flex-wrap:wrap;gap:var(--gap);justify-content:center;
+  padding:6px 4px 10px;
+}
+.key{
+  flex:1 1 calc(9.2% - var(--gap));
+  min-width:40px; max-width:88px;
+  height:50px; padding:0 8px;
+  border-radius:10px;background:#0b6b57;color:#fff;border:none;
+  font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:clamp(14px,4vw,18px);
+  box-shadow:0 6px 12px rgba(6,59,46,.12);
+  touch-action:manipulation;
+}
+.key.wide{flex:1 1 calc(18% - var(--gap));min-width:72px}
+.key.small{min-width:36px}
+.key.correct{background:#16a34a;color:#042b17}
+.key.present{background:#f59e0b;color:#2b1500}
+.key.absent{background:#334155;color:#cbd5e1}
+.key:active{transform:scale(.98)}
+
+.btn{
+  padding:10px 14px;border-radius:10px;border:none;cursor:pointer;
+  font-weight:900;background:#06b6a4;color:#012;box-shadow:0 10px 18px rgba(3,105,89,.08);
+  font-size:clamp(13px,3.8vw,15px);
+  touch-action:manipulation;
+}
+.btn.secondary{background:#94d3b8;color:#012}
+.controls{
+  display:flex;gap:8px;margin:10px 0 18px;flex-wrap:wrap;justify-content:center
+}
+#solution{margin-top:6px;font-weight:900;color:#14532d;display:none}
+.level-select{display:flex;gap:6px;align-items:center}
+.level-picker{padding:8px;border-radius:8px;border:1px solid rgba(4,71,58,.08);font-weight:800;background:#fff}
+.modal{position:fixed;inset:0;background:rgba(3,6,15,.6);display:flex;align-items:center;justify-content:center;z-index:99}
+.card{width:min(94%,420px);background:white;padding:18px;border-radius:12px;box-shadow:0 30px 60px rgba(2,6,12,.25);border:1px solid rgba(2,6,12,.04)}
+.card h2{margin:0 0 10px;color:#063;text-align:center}
+
+@media (max-width:720px){
+  .topbar{grid-template-columns: 1fr; align-items:start}
+  .controls-inline{justify-content:flex-start}
+  .app{padding:12px}
+}
+@media (max-width:420px){
+  :root{ --gap: 6px; }
+  .key{height:46px}
+}
+</style>
+</head>
+<body>
+<div class="app" role="application" aria-label="Risale-i Nur Kelime Oyunu">
+  <h1>Risale-i Nur Kelime Oyunu</h1>
+
+  <div class="topbar">
+    <div class="badges">
+      <div class="badge">👤 <span id="displayName">Misafir</span></div>
+      <div class="badge">⭐ Puan: <span id="score">0</span></div>
+      <div class="badge">💰 Para: <span id="coins">100</span></div>
+      <div class="badge">🏆 Seviye: <span id="level">1</span></div>
+    </div>
+    <div class="controls-inline">
+      <div class="level-select">
+        <label for="levelPicker" style="font-weight:800;color:#064">Seviye:</label>
+        <select id="levelPicker" class="level-picker"></select>
+      </div>
+      <button id="reset" class="btn secondary" title="Sıfırla hesap">Sıfırla</button>
+    </div>
+  </div>
+
+  <div id="hint">İpucu burada — ilk harf gösterilir.</div>
+
+  <div id="board" class="board" style="--cols:5"></div>
+
+  <div id="solution"></div>
+
+  <div class="controls">
+    <button id="enterBtn" class="btn">ENTER</button>
+    <button id="backBtn" class="btn secondary">⌫ Geri</button>
+    <button id="retryBtn" class="btn secondary" style="display:none">Tekrar Oyna</button>
+  </div>
+
+  <div class="kb-wrap">
+    <div class="kb-tools">
+      <button id="revealBtn" class="btn">Harf Aç (-20)</button>
+    </div>
+    <div id="keyboard" class="kb" aria-hidden="false"></div>
+  </div>
+</div>
+
+<!-- Ses -->
+<audio id="sndKey" preload="auto" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"></audio>
+<audio id="sndWin" preload="auto" src="https://www.soundjay.com/human/sounds/applause-8.mp3"></audio>
+<audio id="sndReveal" preload="auto" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio>
+<audio id="sndWrong" preload="auto" src="https://actions.google.com/sounds/v1/cartoon/metal_twang.ogg"></audio>
+<audio id="bgMusic" preload="auto" loop src="https://actions.google.com/sounds/v1/ambiences/calm_background.ogg"></audio>
+
+<!-- Kayıt Modal -->
+<div id="modal" class="modal" style="display:none">
+  <div class="card" role="dialog" aria-modal="true">
+    <h2>Hoşgeldin</h2>
+    <input id="nameInput" class="input" placeholder="Kullanıcı adınız (örn: Musa)" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd" />
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+      <button id="startBtn" class="btn">Başla</button>
+    </div>
+    <p style="text-align:center;margin-top:8px;color:#445;font-size:13px">Kayıt tarayıcınızda (localStorage) saklanır.</p>
+  </div>
+</div>
+
+<script>
+/* ====== iOS Safari viewport düzeltme ====== */
+function setVH(){
+  const vh = window.innerHeight * 0.01;
+  document.documentElement.style.setProperty('--vh', vh + 'px');
+}
+setVH();
+
+/* Resize — debounced */
+let _vhTimer=null, _cellTimer=null;
+window.addEventListener('resize', ()=>{
+  clearTimeout(_vhTimer); _vhTimer=setTimeout(setVH,150);
+  clearTimeout(_cellTimer); _cellTimer=setTimeout(updateCellSize,100);
+});
+window.addEventListener('orientationchange', ()=>setTimeout(()=>{ setVH(); updateCellSize(); }, 200));
+
+/* Düşük cihazlarda arka plan animasyonunu kapat (heuristic) */
+try{
+  const isLowEnd = navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4;
+  if(isLowEnd) document.body.classList.add('no-anim');
+}catch{}
+
+/* ====== Ses kontrol ====== */
+const sndKey = document.getElementById('sndKey');
+const sndWin = document.getElementById('sndWin');
+const sndReveal = document.getElementById('sndReveal');
+const sndWrong = document.getElementById('sndWrong');
+const bgMusic = document.getElementById('bgMusic');
+let audioAllowed = false;
+function allowAudio(){
+  audioAllowed = true;
+  try{ bgMusic.volume=0.08; bgMusic.play().catch(()=>{});}catch(e){}
+  document.removeEventListener('pointerdown',allowAudio);
+}
+document.addEventListener('pointerdown', allowAudio, {once:true});
+function playSound(el){ if(!audioAllowed) return; try{ el.currentTime=0; el.play(); }catch(e){} }
+
+/* ====== Local storage ====== */
+const LS = {
+  name: localStorage.getItem('rn_name') || '',
+  score: Number(localStorage.getItem('rn_score') || 0),
+  coins: Number(localStorage.getItem('rn_coins') || 100),
+  level: Number(localStorage.getItem('rn_level') || 1)
+};
+function saveLS(){
+  localStorage.setItem('rn_name',LS.name);
+  localStorage.setItem('rn_score',LS.score);
+  localStorage.setItem('rn_coins',LS.coins);
+  localStorage.setItem('rn_level',LS.level);
+}
+
+/* ====== Kelime listesi (ham) ====== */
+const RAW_WORDS = [
+  {w:"ZİYA",h:"Işık; kalbin aydınlanması."},
+  {w:"NUR",h:"İlâhî aydınlık; iman nuru, hakikat ışığı."},
+  {w:"HAKİKAT",h:"Gerçek; hak olan, batıldan ayrılan."},
+  {w:"RAHMET",h:"Merhamet; Allah’ın şefkatini bildirir."},
+  {w:"İMAN",h:"İnanç; kalpteki varlık ve teslimiyet."},
+  {w:"KUDRET",h:"Güç; Allah’ın sınırsız egemenliği"},
+  {w:"TEVHİD",h:"Allah’ın birliği; bütün eserlere burhan teşkil eder."},
+  {w:"CİHET",h:"Yön; meseleye bakış, taraf."},
+  {w:"İHSAN",h:"İyilik; güzel ahlak."},
+  {w:"MAĞRUR",h:"Gururlu; kendi kuvvetini abartan kimse."},
+  {w:"İTİKAD",h:"İnanç; kalbi meşgul eden hakikatler. diğer bir ismi akaid."},
+  {w:"ESMA",h:"İsimler;ilâhî isimler.Kız ismi olarak kullanılır."},
+  {w:"İRÂDE",h:"Dilemek, istemek."},
+  {w:"MELEKUT",h:"Manevi âlem; Akıl ve duyular yoluyla hakkında bilgi edinilemeyen varlık alanı."},
+  {w:"MUKADDES",h:"Kutsal; pak ve temiz, mübarek."},
+  {w:"MUHİT",h:"Kuşatan; çevreleyen, her şeyi kapsayan. Allahın bir ismidir."},
+  {w:"SAMED",h:"Hiçbir şeye muhtaç olmayan; her şey ona muhtaç."},
+  {w:"UHUVVET",h:"Kardeşlik; insanlar arasındaki muhabbet."},
+  {w:"ULVÎ",h:"Yüce; ulvî olan, yüksek."},
+  {w:"SEYYİAT",h:"Günahlar; seyyiatı terketmek gerekir."},
+  {w:"HASENAT",h:"İyilikler; kulun iyi amelleri."},
+  {w:"LEM'A",h:"Parıltı; küçük parlak ışık."},
+  {w:"MUVAZENE",h:"Denge; ölçü ve nizâmdaki uyum."},
+  {w:"TEZAHÜR",h:"Ortaya çıkış; hakikatin tezahürü."},
+  {w:"TEZYİN",h:"Süsleme; güzel kılma, zihnî güzelleşme."},
+  {w:"İZZET",h:"Yücelik; azamet ve izzet."},
+  {w:"İKRAM",h:"Lütuf; ikram ve kerem."},
+  {w:"İRFAN",h:"Bilgi; hem ilmî hem ruhanî marifet."},
+  {w:"NEŞAT",h:"Büyüme, yetişme; ruhun neşv-ü nema bulması."},
+  {w:"SÜNEH",h:"(eski formlar) kusur, örnek terim."},
+  {w:"BÜRHAN",h:"Delil; akli ve nakli delil."},
+  {w:"BEDEL",h:"Karşılık; bir şeyin değeri veya mükâfatı."},
+  {w:"CEMÂL",h:"Güzellik; yüz ve kalp güzelliği."},
+  {w:"BEŞER",h:"İnsan; beşer halleri."},
+  {w:"ECZA",h:"Parçalar; tefekkürde parçalar."},
+  {w:"ELÎM",h:"Elem veren; acı veren."},
+  {w:"ELVÂN",h:"Renkler; elvân-ı seb'a (yedi renk)."},
+  {w:"HAŞMET",h:"Heybet; büyüklük ve yücelik."},
+  {w:"ENVÂR",h:"Nurlar; aydınlıklar."},
+  {w:"ÎCÂZ",h:"Mucize; mu'cizelik."},
+  {w:"ERZAK",h:"Rızık; ihtiyaç maddeleri."},
+  {w:"İHYÂ",h:"Diriltme; ihyâ etmek, canlandırmak."},
+  {w:"HASENÂT",h:"İyi işler; hasenât (çoğul)."},
+  {w:"KAVÂNİN",h:"Kanunlar; nizam ve usul."},
+  {w:"HİLKAT",h:"Yaratılış; fıtrat, yaratılış mucizesi."},
+  {w:"KERİM",h:"Cömert; kerim sıfatı."},
+  {w:"İHÂTA",h:"Kuşatma; içine alma, kapsama."},
+  {w:"MÂBEYN",h:"Aralık; iki şey arasındaki ara."},
+  {w:"İTİKÂF",h:"İtikaf; ibadet için çekilme."},
+  {w:"İTİLÂ",h:"Yükseliş; yükselme, genişleme."},
+  {w:"MEYUS",h:"Ümitsiz; umutsuzluğa düşmüş olan."},
+  {w:"MUDARRİK",h:"Dikkatli; dikkat eden, titiz."},
+  {w:"MİKYAS",h:"Ölçü; kıyaslamak için kullanılan terim."},
+  {w:"MUKÂBİL",h:"Karşılık; mukabele."},
+  {w:"MUVAKKAT",h:"Geçici; süreye bağlı olan."},
+  {w:"MÜTEVECİH",h:"Yönelmiş; nazar ve dikkat yönelmesi."},
+  {w:"MÜDEBBİR",h:"Tedbir sahibi; her şeyi düzenleyen."},
+  {w:"NEVM",h:"Uyku; dinlenme hali."},
+  {w:"MÜTECAZZİ",h:"Parçalara ayrılmış/tecezzi eden."},
+  {w:"RABITA",h:"Bağ; rabıta-i mevt gibi düşünce."},
+  {w:"MÜTEKELLİM",h:"Konuşan; kelâm eden."},
+  {w:"NÂZİK",h:"Hassas; nazik, ince ruhlu."},
+  {w:"SÂHİF",h:"Sayfa; yazılı parça."},
+  {w:"HİKMET",h:"Bilgelik; hikmet nazarı."},
+  {w:"TE'VİL",h:"Yorumlama; hakikat üzerine tevil."},
+  {w:"TE'VİN",h:"Kast (bağlama göre)."},
+  {w:"MUKÂNAT",h:"Karşıtlık (noktasal terim)."},
+  {w:"TEVFİK",h:"Başarı ve yönlendirme."},
+  {w:"MAÂRİF",h:"Manevi bilgiler."},
+  {w:"MEFKÛDE",h:"Kaybolmuş, yitirilmiş şey."},
+  {w:"MÜŞKİL",h:"Zor, müşkil meseleler."},
+  {w:"MÜTEŞABİH",h:"Benzerlik arz eden şeyler."},
+  {w:"TEZKİRE",h:"Anma, hatırlatma."},
+  {w:"MÜSTAKİM",h:"Doğru yol."},
+  {w:"NAZM",h:"Düzen, nazm ve nazire."},
+  {w:"RİSALE",h:"Küçük kitapçık; Risale-i Nur terimi."},
+  {w:"NİMET",h:"Hediye, nimet."},
+  {w:"SABIR",h:"Dayanma, sabır."},
+  {w:"TAHSİN",h:"Güzelleştirme."},
+  {w:"KARÎB",h:"Yakın, alâka."},
+  {w:"MUHABBET",h:"Sevgi, muhabbet."},
+  {w:"ETBĀ",h:"Uygulama, takip etme."},
+  {w:"MÜRŞİD",h:"Rehber, mürşid."},
+  {w:"MA'RİFET",h:"Hakikat bilme yolu."},
+  {w:"SEBAT",h:"Sarsılmazlık, sebat."},
+  {w:"HÂKİM",h:"Hüküm veren."},
+  {w:"MÜDAFAA",h:"Savunma, müdafaa."},
+  {w:"TE'DİL",h:"Dengeye getirme."},
+  {w:"TE'RİF",h:"Tanım, tarif."},
+  {w:"NÛRANÎ",h:"Nurani, ışıklı."},
+  {w:"FERAGAT",h:"Vazgeçme, feragat."},
+  {w:"İRFANİ",h:"İrfanla ilgili."},
+  {w:"TESELLİ",h:"Teselli, avutma."}
+];
+
+/* ====== Normalize ====== */
+function normalize(w){
+  if(!w) return '';
+  return w.normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g,'')
+    .replace(/[’']/g,'')
+    .replace(/Â/g,'A').replace(/Î/g,'I').replace(/Û/g,'U')
+    .replace(/\s+/g,'')
+    .toUpperCase();
+}
+
+/* ====== Tekrarlı kelimeleri ayıkla ====== */
+const WORDS = (() => {
+  const seen = new Set();
+  const out = [];
+  for(const item of RAW_WORDS){
+    const key = normalize(item.w);
+    if(!seen.has(key)){
+      seen.add(key);
+      out.push({ w: key, h: item.h });
+    }
+  }
+  return out;
+})();
+
+/* ====== DOM ====== */
+const appEl = document.querySelector('.app');
+const board = document.getElementById('board');
+const hintEl = document.getElementById('hint');
+const keyboard = document.getElementById('keyboard');
+const displayName = document.getElementById('displayName');
+const scoreEl = document.getElementById('score');
+const coinsEl = document.getElementById('coins');
+const levelEl = document.getElementById('level');
+const solutionEl = document.getElementById('solution');
+const revealBtn = document.getElementById('revealBtn');
+const enterBtn = document.getElementById('enterBtn');
+const backBtn = document.getElementById('backBtn');
+const retryBtn = document.getElementById('retryBtn');
+const resetBtn = document.getElementById('reset');
+const levelPicker = document.getElementById('levelPicker');
+const modal = document.getElementById('modal');
+const nameInput = document.getElementById('nameInput');
+const startBtn = document.getElementById('startBtn');
+
+/* ====== Oyun durumu ====== */
+let solution = '';
+let cols = 5;
+const rows = 6;
+let cells = [];
+let currentRow = 0;
+
+/* ====== Hücre boyutu (responsive) ====== */
+function updateCellSize(){
+  const appWidth = appEl.getBoundingClientRect().width - 24;
+  const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gap')) || 8;
+  const cellByWidth = (appWidth - (cols-1)*gap) / cols;
+  const cell = Math.max(40, Math.min(66, Math.floor(cellByWidth)));
+  document.documentElement.style.setProperty('--cell', cell + 'px');
+}
+
+/* ====== Level menüsü ====== */
+function populateLevelPicker(){
+  levelPicker.innerHTML = '';
+  for(let i=1;i<=WORDS.length;i++){
+    const opt = document.createElement('option'); opt.value = i; opt.textContent = i;
+    levelPicker.appendChild(opt);
+  }
+  levelPicker.value = Math.min(LS.level, WORDS.length);
+}
+
+/* ====== Kelime seç & UI ====== */
+function pickWord(usePicker=false){
+  const pickLevel = usePicker ? Number(levelPicker.value) : Math.min(LS.level, WORDS.length);
+  const idx = (pickLevel - 1) % WORDS.length;
+  solution = WORDS[idx].w;
+  cols = solution.length;
+  board.style.setProperty('--cols', cols);
+  hintEl.textContent = `Seviye ${pickLevel} — İpucu: ${WORDS[idx].h} (İlk harf: '${solution[0]}')`;
+  solutionEl.style.display='none';
+  levelPicker.value = pickLevel;
+  updateCellSize();
+}
+function buildBoard(){
+  board.innerHTML = '';
+  cells = [];
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const d = document.createElement('div');
+      d.className='cell';
+      d.dataset.r = r; d.dataset.c = c;
+      board.appendChild(d);
+      cells.push(d);
+    }
+  }
+  currentRow = 0;
+  updateCellSize();
+}
+
+/* ====== Klavye ====== */
+const KEY_LAYOUT = [
+  "E R T Y U I İ O Ö P Ğ Ü".split(" "),
+  "A S D F G H J K L Ş".split(" "),
+  "Z X C V B N M Ç".split(" ")
+];
+function addKey(btn, label, wide=false){
+  btn.className = 'key' + (wide?' wide':'');
+  btn.textContent = label;
+  // Çift basmayı önlemek için tek bir pointerup olayı
+  btn.addEventListener('pointerup', (e)=>{
+    e.preventDefault();
+    const k = (label==='ENTER'?'Enter':(label==='⌫'?'Backspace':label));
+    onKey(k); playSound(sndKey);
+  });
+}
+function buildKeyboard(){
+  keyboard.innerHTML='';
+  KEY_LAYOUT.forEach(row=>{
+    row.forEach(k=>{
+      const b=document.createElement('button');
+      addKey(b,k,false);
+      keyboard.appendChild(b);
+    });
+  });
+  const enter=document.createElement('button'); addKey(enter,'ENTER',true); keyboard.appendChild(enter);
+  const back=document.createElement('button'); addKey(back,'⌫',true); keyboard.appendChild(back);
+}
+
+/* ====== Fiziksel klavye (isteğe bağlı) ====== */
+document.addEventListener('keydown', (e)=>{
+  // Sadece tek karakter TR harfleri veya kontrol tuşları
+  const key = e.key;
+  if(key==='Enter' || key==='Backspace'){
+    e.preventDefault(); onKey(key);
+  }else if(key.length===1){
+    onKey(key);
+  }
+});
+
+/* ====== Girdi ====== */
+function onKey(k){
+  if(currentRow >= rows) return;
+  const start = currentRow * cols;
+  if(k==='Backspace'){
+    for(let i=cols-1;i>=0;i--){
+      const cell=cells[start+i];
+      if(!cell.classList.contains('locked') && cell.textContent!==''){ cell.textContent=''; return; }
+    }
+  } else if(k==='Enter'){
+    checkGuess();
+  } else {
+    const ch = normalize(k).slice(0,1);
+    if(!ch) return;
+    for(let i=0;i<cols;i++){
+      const cell=cells[start+i];
+      if(!cell.classList.contains('locked') && cell.textContent===''){ cell.textContent=ch; return; }
+    }
+  }
+}
+function updateKeyboardColors(){
+  const map={};
+  cells.forEach(cell=>{
+    const ch = cell.textContent.trim(); if(!ch) return;
+    if(cell.classList.contains('correct')) map[ch]='correct';
+    else if(cell.classList.contains('present') && map[ch]!=='correct') map[ch]='present';
+    else if(cell.classList.contains('absent') && !map[ch]) map[ch]='absent';
+  });
+  keyboard.querySelectorAll('.key').forEach(btn=>{
+    const t=normalize(btn.textContent.trim());
+    btn.classList.remove('correct','present','absent');
+    if(map[t]) btn.classList.add(map[t]);
+  });
+}
+
+/* ====== Tahmin kontrol ====== */
+function checkGuess(){
+  const start=currentRow*cols;
+  let guess=''; for(let i=0;i<cols;i++) guess+=(cells[start+i].textContent||'');
+  guess=normalize(guess);
+  if(guess.length!==cols){ alert('Tüm kutuları doldurun.'); return; }
+
+  const sol=solution.split(''); const g=guess.split(''); const pool=sol.slice();
+
+  for(let i=0;i<cols;i++){
+    const cell=cells[start+i];
+    if(g[i]===sol[i]){ cell.classList.add('correct'); pool[i]=null; g[i]=null; }
+  }
+  for(let i=0;i<cols;i++){
+    const cell=cells[start+i];
+    if(g[i]){
+      const idx=pool.indexOf(g[i]);
+      if(idx>-1){ cell.classList.add('present'); pool[idx]=null; }
+      else { cell.classList.add('absent'); }
+    }
+    cell.classList.add('locked');
+  }
+  updateKeyboardColors();
+
+  if(guess===solution){
+    LS.score+=3; LS.coins+=10; LS.level+=1; paintTop(); saveLS();
+    playSound(sndWin); showSolution(`Doğru: ${solution}`);
+    setTimeout(()=>advanceTo(LS.level), 900);
+  }else{
+    LS.score=Math.max(0, LS.score-4); paintTop(); saveLS(); playSound(sndWrong);
+    currentRow++;
+    if(currentRow>=rows){ showSolution(`Cevap: ${solution}`); retryBtn.style.display='inline-block'; }
+  }
+}
+
+/* ====== Rastgele harf aç ====== */
+revealBtn.addEventListener('pointerup', (e)=>{
+  e.preventDefault();
+  if(LS.coins<20){ alert('Yeterli para yok.'); return; }
+  const start=currentRow*cols;
+  const candidates=[];
+  for(let i=0;i<cols;i++){
+    const idx=start+i; const cell=cells[idx];
+    if(!cell.classList.contains('locked') && cell.textContent==='') candidates.push(idx);
+  }
+  if(!candidates.length){ alert('Açılacak boş kutu yok.'); return; }
+  const pick=candidates[Math.floor(Math.random()*candidates.length)];
+  const ch=solution[pick-start];
+  const cell=cells[pick];
+  cell.textContent=ch; cell.classList.add('locked','revealed');
+  LS.coins-=20; paintTop(); saveLS(); playSound(sndReveal);
+  updateKeyboardColors();
+});
+
+/* ====== Butonlar (pointerup) ====== */
+enterBtn.addEventListener('pointerup', (e)=>{ e.preventDefault(); onKey('Enter'); playSound(sndKey); });
+backBtn.addEventListener('pointerup',  (e)=>{ e.preventDefault(); onKey('Backspace'); playSound(sndKey); });
+retryBtn.addEventListener('pointerup', (e)=>{ e.preventDefault(); restartSameWord(); retryBtn.style.display='none'; });
+
+/* ====== Level kontrol ====== */
+function advanceTo(newLevel){
+  if(newLevel>LS.level) LS.level=newLevel;
+  pickWord(); buildBoard(); buildKeyboard(); currentRow=0;
+  saveLS(); paintTop();
+}
+levelPicker.addEventListener('change', ()=>{
+  const wanted=Number(levelPicker.value);
+  if(wanted>LS.level){
+    alert(`Bu seviye kilitli. Önce ${LS.level}. seviyeyi tamamla.`);
+    levelPicker.value=LS.level; return;
+  }
+  pickWord(true); buildBoard(); buildKeyboard();
+});
+
+/* ====== Sıfırla ====== */
+resetBtn.addEventListener('pointerup', (e)=>{
+  e.preventDefault();
+  if(confirm('Hesabı sıfırlamak istiyor musun?')){
+    localStorage.removeItem('rn_name'); localStorage.removeItem('rn_score');
+    localStorage.removeItem('rn_coins'); localStorage.removeItem('rn_level');
+    location.reload();
+  }
+});
+
+/* ====== Kayıt ====== */
+startBtn.addEventListener('pointerup', (e)=>{
+  e.preventDefault();
+  const name=nameInput.value.trim();
+  if(!name){ alert('Kullanıcı adı girin.'); nameInput.focus(); return; }
+  LS.name=name; saveLS(); modal.style.display='none'; paintTop();
+});
+if(!LS.name){ modal.style.display='flex'; } else { modal.style.display='none'; paintTop(); }
+
+/* ====== Üst panel ====== */
+function paintTop(){
+  displayName.textContent=LS.name||'Misafir';
+  scoreEl.textContent=LS.score;
+  coinsEl.textContent=LS.coins;
+  levelEl.textContent=Math.min(LS.level, WORDS.length);
+  levelPicker.value=Math.min(LS.level, WORDS.length);
+}
+
+/* ====== Çözüm / tekrar ====== */
+function showSolution(txt){ solutionEl.style.display='block'; solutionEl.textContent=txt; }
+function restartSameWord(){
+  for(const cell of cells){ cell.className='cell'; cell.textContent=''; }
+  currentRow=0; solutionEl.style.display='none'; buildKeyboard(); updateCellSize();
+}
+
+/* ====== Init ====== */
+(function init(){
+  populateLevelPicker();
+  paintTop();
+  pickWord();
+  buildBoard();
+  buildKeyboard();
+  updateCellSize();
+})();
+</script>
+</body>
+</html>
